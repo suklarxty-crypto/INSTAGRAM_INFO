@@ -2,11 +2,9 @@ from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from playwright.sync_api import sync_playwright
 import random
-import os
 
 app = FastAPI(title="Instagram Info API")
 
-# CORS enable
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -37,7 +35,6 @@ def fetch_instagram_data(username: str):
     chosen_agent = random.choice(USER_AGENTS)
     
     with sync_playwright() as p:
-        # Render par headless zaroori hai, --no-sandbox bhi lagana padta hai
         browser = p.chromium.launch(
             headless=True, 
             args=["--no-sandbox", "--disable-blink-features=AutomationControlled"]

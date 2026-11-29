@@ -1,13 +1,12 @@
 from fastapi import FastAPI, Query, HTTPException
-from fastAPI.middleware.cors import CORSMiddleware
+from fastapi.middleware.cors import CORSMiddleware
 from playwright.sync_api import sync_playwright
 import random
-import uvicorn
 import os
 
 app = FastAPI(title="Instagram Info API")
 
-# CORS enable karo taaki kisi bhi website se access ho sake
+# CORS enable
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -38,10 +37,10 @@ def fetch_instagram_data(username: str):
     chosen_agent = random.choice(USER_AGENTS)
     
     with sync_playwright() as p:
-        # Vercel par headless hona zaroori hai
+        # Render par headless zaroori hai, --no-sandbox bhi lagana padta hai
         browser = p.chromium.launch(
             headless=True, 
-            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"]
+            args=["--no-sandbox", "--disable-blink-features=AutomationControlled"]
         )
         
         context = browser.new_context(
@@ -97,8 +96,3 @@ def get_instagram_info(
         raise HTTPException(status_code=500, detail=result["error"])
         
     return result
-
-# Vercel ke liye handler
-def handler(request):
-    # Ye Vercel ke serverless function ke liye wrapper hai
-    return app(request)

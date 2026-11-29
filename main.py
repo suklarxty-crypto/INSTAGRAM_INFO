@@ -1,10 +1,10 @@
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError, Error as PlaywrightError
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
+from playwright_stealth import stealth_sync
 import random
 import time
 import traceback
-import os
 import base64
 
 app = FastAPI(title="Instagram Story API")
@@ -61,17 +61,16 @@ def fetch_story_data(username: str):
             current_stage = "Context Creation"
             context = browser.new_context(
                 user_agent=chosen_agent,
-                viewport={"width": 1280, "height": 800}
+                viewport={"width": 1280, "height": 800},
+                # Bina proxy ke chalayenge kyunki stealth lagaya hai
             )
             
             # Stage 3: Page Creation
             current_stage = "Page Creation"
             page = context.new_page()
-
-            page.add_init_script("""
-                Object.defineProperty(navigator, 'webdriver', {get: () => undefined});
-                window.chrome = { runtime: {} };
-            """)
+            
+            # 🚀 YAHAN STEALTH APPLY KIYA HAI
+            stealth_sync(page)
 
             # Stage 4: Navigation
             current_stage = "Page Navigation"
@@ -82,13 +81,14 @@ def fetch_story_data(username: str):
             # Stage 5: Input Box Wait
             current_stage = "Input Box Wait"
             input_selector = 'input[placeholder*="Story or profile link" i]'
-            page.wait_for_selector(input_selector, timeout=60000)
+            # Timeout badha kar 90 second kar diya hai
+            page.wait_for_selector(input_selector, timeout=90000) 
             
             # Stage 6: Fill Username
             current_stage = "Filling Username"
             input_element = page.locator(input_selector).first
             input_element.fill(clean_username)
-            time.sleep(2) # Thoda wait taaki site register kare
+            time.sleep(2)
             
             # Stage 7: Click Download & Wait for API
             current_stage = "Clicking Download & Waiting for API"
@@ -103,7 +103,6 @@ def fetch_story_data(username: str):
             response = response_info.value
             data = response.json()
             
-            # Agar sab sahi chala, toh browser band karo
             browser.close()
             browser = None
             
@@ -126,11 +125,9 @@ def fetch_story_data(username: str):
                 }
 
         except PlaywrightTimeoutError as e:
-            # Timeout Error Handle karo
             end_time = time.time()
             total_time = round(end_time - start_time, 2)
             
-            # Screenshot lo error ke waqt
             screenshot_b64 = ""
             if browser:
                 try:
@@ -149,20 +146,7 @@ def fetch_story_data(username: str):
                 "time_taken": f"{total_time} seconds (Failed)"
             }
             
-        except PlaywrightError as e:
-            # Playwright Error Handle karo
-            end_time = time.time()
-            total_time = round(end_time - start_time, 2)
-            return {
-                "credit": "made by AFT TEAM",
-                "error": f"Playwright Error at stage: {current_stage}",
-                "details": str(e),
-                "traceback": traceback.format_exc(),
-                "time_taken": f"{total_time} seconds (Failed)"
-            }
-            
         except Exception as e:
-            # General Error Handle karo
             end_time = time.time()
             total_time = round(end_time - start_time, 2)
             return {
@@ -174,7 +158,6 @@ def fetch_story_data(username: str):
             }
             
         finally:
-            # Browser close karo agar abhi tak open hai
             if browser:
                 try:
                     browser.close()

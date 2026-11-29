@@ -18,8 +18,7 @@ SECRET_KEY = "ANSH_PAPA_HAI_SAB_KA"
 
 USER_AGENTS = [
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/119.0"
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36"
 ]
 
 def clean_data(data):
@@ -80,16 +79,16 @@ def fetch_instagram_data(username: str):
             if "result" in data:
                 cleaned_result = clean_data(data["result"])
                 
-                # Custom Header aur Time add karna
+                # Yahan naya credit add kiya hai
                 final_response = {
-                    "DEVPLOER BY": "@KINGFFAIAK47x",
+                    "credit": "made by AFT TEAM",
                     "time_taken": f"{total_time} seconds",
                     "data": cleaned_result
                 }
                 return final_response
             else:
                 return {
-                    "DEVPLOER BY": "@KINGFFAIAK47x",
+                    "credit": "made by AFT TEAM",
                     "time_taken": f"{total_time} seconds",
                     "data": data
                 }
@@ -99,7 +98,7 @@ def fetch_instagram_data(username: str):
             end_time = time.time()
             total_time = round(end_time - start_time, 2)
             return {
-                "DEVPLOER BY": "@KINGFFAIAK47x",
+                "credit": "made by AFT TEAM",
                 "error": str(e), 
                 "time_taken": f"{total_time} seconds (Failed)"
             }
@@ -107,7 +106,7 @@ def fetch_instagram_data(username: str):
 @app.get("/")
 def root():
     return {
-        "DEVPLOER BY": "@KINGFFAIAK47x",
+        "credit": "made by AFT TEAM",
         "status": "API is running", 
         "usage": "/api?key=ANSH_PAPA_HAI_SAB_KA&username=instagram"
     }
@@ -121,7 +120,7 @@ def get_instagram_info(
         raise HTTPException(
             status_code=401, 
             detail={
-                "DEVPLOER BY": "@KINGFFAIAK47x",
+                "credit": "made by AFT TEAM",
                 "error": "Unauthorized: Invalid API Key"
             }
         )

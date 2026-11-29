@@ -21,6 +21,15 @@ USER_AGENTS = [
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36"
 ]
 
+# Aapke Webshare Proxies
+PROXIES = [
+    {"server": "http://p.webshare.io:80", "username": "dtqypfmr-1", "password": "08w8hteqos2u"},
+    {"server": "http://p.webshare.io:80", "username": "dtqypfmr-2", "password": "08w8hteqos2u"},
+    {"server": "http://p.webshare.io:80", "username": "dtqypfmr-3", "password": "08w8hteqos2u"},
+    {"server": "http://p.webshare.io:80", "username": "dtqypfmr-4", "password": "08w8hteqos2u"},
+    {"server": "http://p.webshare.io:80", "username": "dtqypfmr-5", "password": "08w8hteqos2u"},
+]
+
 def clean_data(data):
     data.pop("avatarUrlDownloadable", None)
     data.pop("avatarUrlWrapped", None)
@@ -33,9 +42,13 @@ def clean_data(data):
 def fetch_instagram_data(username: str):
     clean_username = username.strip().lstrip('@')
     chosen_agent = random.choice(USER_AGENTS)
+    chosen_proxy = random.choice(PROXIES)
     
     start_time = time.time() 
     
+    print(f"--- DEBUG: Starting fetch for @{clean_username} ---")
+    print(f"--- DEBUG: Using Proxy {chosen_proxy['username']} ---")
+
     with sync_playwright() as p:
         browser = p.chromium.launch(
             headless=True, 
@@ -44,41 +57,61 @@ def fetch_instagram_data(username: str):
                 "--disable-setuid-sandbox", 
                 "--disable-blink-features=AutomationControlled",
                 "--disable-dev-shm-usage",
-                "--single-process" # Memory bachane ke liye
+                "--disable-web-security",
+                "--disable-gpu"
             ]
         )
         
+        print("--- DEBUG: Browser Launched ---")
+
         context = browser.new_context(
             user_agent=chosen_agent,
-            viewport={"width": 1280, "height": 800}
+            viewport={"width": 1280, "height": 800},
+            proxy=chosen_proxy
         )
+        
         page = context.new_page()
 
+        # Cloudflare bypass script
+        page.add_init_script("""
+            Object.defineProperty(navigator, 'webdriver', {get: () => undefined});
+            window.chrome = { runtime: {} };
+        """)
+
         try:
+            print("--- DEBUG: Navigating to igram.world ---")
             page.goto("https://igram.world/", wait_until="domcontentloaded", timeout=60000)
+            print("--- DEBUG: Page Loaded Successfully ---")
             
             input_selector = 'input[placeholder*="username" i], input[placeholder*="profile" i], input[type="text"]'
-            page.wait_for_selector(input_selector, timeout=60000) # Timeout badha diya
+            print("--- DEBUG: Waiting for Input Box ---")
+            page.wait_for_selector(input_selector, timeout=60000)
+            print("--- DEBUG: Input Box Found ---")
             
             input_element = page.locator(input_selector).first
             input_element.fill(clean_username)
+            print(f"--- DEBUG: Filled Username: {clean_username} ---")
             
+            print("--- DEBUG: Waiting for API Response (Clicking Enter) ---")
             with page.expect_response(
                 lambda r: "api/v2/instagram/userInfo" in r.url and r.status == 200,
-                timeout=60000 # Timeout badha diya
+                timeout=60000
             ) as response_info:
                 input_element.press("Enter")
                 
             response = response_info.value
+            print("--- DEBUG: API Response Received! ---")
             data = response.json()
             
             browser.close()
+            print("--- DEBUG: Browser Closed ---")
             
             end_time = time.time() 
             total_time = round(end_time - start_time, 2)
             
             if "result" in data:
                 cleaned_result = clean_data(data["result"])
+                print("--- DEBUG: Success! Data Cleaned & Ready ---")
                 
                 final_response = {
                     "credit": "made by AFT TEAM",
@@ -94,6 +127,7 @@ def fetch_instagram_data(username: str):
                 }
 
         except Exception as e:
+            print(f"--- DEBUG ERROR: {str(e)} ---")
             browser.close()
             end_time = time.time()
             total_time = round(end_time - start_time, 2)

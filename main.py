@@ -2,6 +2,7 @@ from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from playwright.sync_api import sync_playwright
 import random
+import time
 
 app = FastAPI(title="Instagram Info API")
 
@@ -34,11 +35,17 @@ def fetch_instagram_data(username: str):
     clean_username = username.strip().lstrip('@')
     chosen_agent = random.choice(USER_AGENTS)
     
+    start_time = time.time() 
+    
     with sync_playwright() as p:
-        # Docker me headless aur no-sandbox zaroori hai
         browser = p.chromium.launch(
             headless=True, 
-            args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-blink-features=AutomationControlled"]
+            args=[
+                "--no-sandbox", 
+                "--disable-setuid-sandbox", 
+                "--disable-blink-features=AutomationControlled",
+                "--disable-dev-shm-usage"
+            ]
         )
         
         context = browser.new_context(
@@ -48,17 +55,17 @@ def fetch_instagram_data(username: str):
         page = context.new_page()
 
         try:
-            page.goto("https://igram.world/", wait_until="networkidle", timeout=60000)
+            page.goto("https://igram.world/", wait_until="domcontentloaded", timeout=60000)
             
             input_selector = 'input[placeholder*="username" i], input[placeholder*="profile" i], input[type="text"]'
-            page.wait_for_selector(input_selector, timeout=20000)
+            page.wait_for_selector(input_selector, timeout=40000)
             
             input_element = page.locator(input_selector).first
             input_element.fill(clean_username)
             
             with page.expect_response(
                 lambda r: "api/v2/instagram/userInfo" in r.url and r.status == 200,
-                timeout=30000
+                timeout=40000
             ) as response_info:
                 input_element.press("Enter")
                 
@@ -67,18 +74,43 @@ def fetch_instagram_data(username: str):
             
             browser.close()
             
+            end_time = time.time() 
+            total_time = round(end_time - start_time, 2)
+            
             if "result" in data:
-                return clean_data(data["result"])
+                cleaned_result = clean_data(data["result"])
+                
+                # Custom Header aur Time add karna
+                final_response = {
+                    "DEVPLOER BY": "@KINGFFAIAK47x",
+                    "time_taken": f"{total_time} seconds",
+                    "data": cleaned_result
+                }
+                return final_response
             else:
-                return data
+                return {
+                    "DEVPLOER BY": "@KINGFFAIAK47x",
+                    "time_taken": f"{total_time} seconds",
+                    "data": data
+                }
 
         except Exception as e:
             browser.close()
-            return {"error": str(e)}
+            end_time = time.time()
+            total_time = round(end_time - start_time, 2)
+            return {
+                "DEVPLOER BY": "@KINGFFAIAK47x",
+                "error": str(e), 
+                "time_taken": f"{total_time} seconds (Failed)"
+            }
 
 @app.get("/")
 def root():
-    return {"status": "API is running", "usage": "/api?key=ANSH_PAPA_HAI_SAB_KA&username=instagram"}
+    return {
+        "DEVPLOER BY": "@KINGFFAIAK47x",
+        "status": "API is running", 
+        "usage": "/api?key=ANSH_PAPA_HAI_SAB_KA&username=instagram"
+    }
 
 @app.get("/api")
 def get_instagram_info(
@@ -86,11 +118,17 @@ def get_instagram_info(
     username: str = Query(..., description="Instagram Username")
 ):
     if key != SECRET_KEY:
-        raise HTTPException(status_code=401, detail="Unauthorized: Invalid API Key")
+        raise HTTPException(
+            status_code=401, 
+            detail={
+                "DEVPLOER BY": "@KINGFFAIAK47x",
+                "error": "Unauthorized: Invalid API Key"
+            }
+        )
     
     result = fetch_instagram_data(username)
     
     if "error" in result:
-        raise HTTPException(status_code=500, detail=result["error"])
+        raise HTTPException(status_code=500, detail=result)
         
     return result

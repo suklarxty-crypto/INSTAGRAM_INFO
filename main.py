@@ -43,7 +43,8 @@ def fetch_instagram_data(username: str):
                 "--no-sandbox", 
                 "--disable-setuid-sandbox", 
                 "--disable-blink-features=AutomationControlled",
-                "--disable-dev-shm-usage"
+                "--disable-dev-shm-usage",
+                "--single-process" # Memory bachane ke liye
             ]
         )
         
@@ -57,14 +58,14 @@ def fetch_instagram_data(username: str):
             page.goto("https://igram.world/", wait_until="domcontentloaded", timeout=60000)
             
             input_selector = 'input[placeholder*="username" i], input[placeholder*="profile" i], input[type="text"]'
-            page.wait_for_selector(input_selector, timeout=40000)
+            page.wait_for_selector(input_selector, timeout=60000) # Timeout badha diya
             
             input_element = page.locator(input_selector).first
             input_element.fill(clean_username)
             
             with page.expect_response(
                 lambda r: "api/v2/instagram/userInfo" in r.url and r.status == 200,
-                timeout=40000
+                timeout=60000 # Timeout badha diya
             ) as response_info:
                 input_element.press("Enter")
                 
@@ -79,7 +80,6 @@ def fetch_instagram_data(username: str):
             if "result" in data:
                 cleaned_result = clean_data(data["result"])
                 
-                # Yahan naya credit add kiya hai
                 final_response = {
                     "credit": "made by AFT TEAM",
                     "time_taken": f"{total_time} seconds",

@@ -35,9 +35,10 @@ def fetch_instagram_data(username: str):
     chosen_agent = random.choice(USER_AGENTS)
     
     with sync_playwright() as p:
+        # Docker me headless aur no-sandbox zaroori hai
         browser = p.chromium.launch(
             headless=True, 
-            args=["--no-sandbox", "--disable-blink-features=AutomationControlled"]
+            args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-blink-features=AutomationControlled"]
         )
         
         context = browser.new_context(
